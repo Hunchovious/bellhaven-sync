@@ -1,0 +1,24 @@
+# Daily Bellhaven sync: scrape + match + queue proposals. Never writes to the CRM;
+# writes happen only when a reviewer approves in the review app.
+name: bellhaven-daily-sync
+on:
+  schedule:
+    - cron: "0 11 * * *"     # 11:00 UTC = 6 AM Central, before the sales team starts
+  workflow_dispatch: {}
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      # Keep the proposal store between runs so decided items are never re-proposed.
+      - uses: actions/cache@v4
+        with:
+          path: data/
+          key: proposal-store-${{ github.run_id }}
+          restore-keys: proposal-store-
+      - run: python pipeline.py
+        env:
+          BH_TOKEN: ${{ secrets.BH_TOKEN }}

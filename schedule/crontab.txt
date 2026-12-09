@@ -1,0 +1,3 @@
+# Equivalent local cron entry (Linux/macOS): every day at 6:00 AM local time
+0 6 * * * cd /path/to/bellhaven-sync && BH_TOKEN=xxxx /usr/bin/python3 pipeline.py >> data/pipeline.log 2>&1
+# Windows equivalent: Task Scheduler, daily 6:00 AM, action: python pipeline.py, start in: this folder

@@ -1,0 +1,126 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellhaven sync review</title>
+<style>
+ *{box-sizing:border-box}
+ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f6f5f1;color:#222;font-size:14px}
+ header{background:#2E5D50;color:#fff;padding:8px 14px;position:sticky;top:0;z-index:5}
+ .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ .bar b{font-size:15px;margin-right:6px}
+ .tabs a{color:#fff;text-decoration:none;opacity:.75;margin-right:10px;white-space:nowrap}
+ .tabs a.on{opacity:1;font-weight:700;border-bottom:2px solid #C9A227}
+ .sp{flex:1}
+ header button,.btn{padding:5px 10px;border:0;border-radius:4px;cursor:pointer;font-weight:600;font-size:12.5px}
+ .ghost{background:#C9A227;color:#222} a.btn{background:#ffffff22;color:#fff;text-decoration:none}
+ .tools{display:flex;gap:6px;margin-top:8px}
+ .tools input{flex:1;min-width:0;padding:6px 8px;border-radius:4px;border:0;font-size:13px}
+ .wrap{padding:10px 14px 40px;max-width:980px;margin:0 auto}
+ .chips a{display:inline-block;margin:3px 4px 3px 0;padding:2px 9px;border-radius:12px;background:#e7e3d7;color:#333;text-decoration:none;font-size:12px}
+ .chips a.on{background:#2E5D50;color:#fff}
+ .msg{background:#fff8dc;border-left:3px solid #C9A227;padding:6px 10px;margin:6px 0}
+ /* compact list rows */
+ details.item{background:#fff;border:1px solid #e2ded3;border-left:5px solid #bbb;border-radius:5px;margin:6px 0}
+ details.item[open]{box-shadow:0 1px 6px #0001}
+ details.item>summary{list-style:none;cursor:pointer;padding:8px 10px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline}
+ details.item>summary::-webkit-details-marker{display:none}
+ .chip{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;border-radius:3px;background:#eee;white-space:nowrap}
+ .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .name small{font-weight:400;color:#888;margin-left:6px}
+ .right{font-size:11.5px;color:#777;white-space:nowrap;text-align:right}
+ .short{grid-column:2 / 4;font-size:12.5px;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .CHOW,.CHOW_EXISTING{border-left-color:#d9822b!important}.DUPLICATE_GROUP,.DUPLICATE{border-left-color:#8a5cc7!important}
+ .CREATE{border-left-color:#3a9a4a!important}.REPARENT{border-left-color:#3b74c4!important}
+ .RENAME,.ADDRESS{border-left-color:#C9A227!important}.NOT_ON_WEBSITE{border-left-color:#c44!important}
+ .chip.newacct{background:#3a9a4a;color:#fff}.chip.low{background:#f0f0f0;color:#999}
+ .st-approved{color:#2b7a39}.st-rejected{color:#888}.st-failed{color:#c44}.st-pending{color:#b07d10}
+ .body{padding:0 12px 12px;border-top:1px solid #f0ede4}
+ .summary{background:#f8f5ea;border-left:3px solid #C9A227;padding:6px 10px;margin:10px 0;font-size:13px}
+ table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+ td,th{padding:4px 6px;text-align:left;vertical-align:top;border-bottom:1px solid #f3f3f3;word-break:break-word}
+ th{font-size:10.5px;text-transform:uppercase;color:#999;font-weight:600}
+ tr.same td{color:#bbb} tr.chg td{background:#fff8dc} tr.chg td:first-child{font-weight:600;box-shadow:inset 3px 0 #C9A227}
+ td.from{color:#999;text-decoration:line-through} td.to{background:#ffe98f!important;font-weight:700}
+ .newbox{border:2px dashed #3a9a4a;border-radius:6px;padding:2px 8px;margin:8px 0;background:#f3fbf3}
+ .newbox h4{margin:6px 0 2px;color:#2b7a39;font-size:12px}
+ .why{margin:6px 0;padding-left:18px;font-size:13px}
+ .more{font-size:12.5px;color:#555} .more ul{margin:4px 0;padding-left:18px}
+ .links a{font-size:12.5px;margin-right:12px}
+ .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+ .actions input[type=text]{flex:1 1 160px;padding:6px;border:1px solid #ccc;border-radius:4px}
+ .actions button{padding:6px 14px;border:0;border-radius:4px;cursor:pointer;font-weight:600}
+ .approve{background:#2E5D50;color:#fff}.reject{background:#d8d3c4}
+ .result{font-size:12px;color:#555;margin-top:8px;word-break:break-word}
+ tr.pick td{background:#eef6f0}
+ @media (max-width:600px){.short{grid-column:1 / 4}.right{grid-column:1 / 4;text-align:left}}
+</style></head><body>
+<header>
+ <div class="bar"><b>Bellhaven sync</b>
+  <span class="tabs">{% for s in ['pending','approved','rejected','failed','all'] %}<a href="/?status={{s}}&q={{q}}" class="{{'on' if s==status}}">{{s|capitalize}} {{counts[s]}}</a>{% endfor %}</span>
+  <span class="sp"></span>
+  <a class="btn" href="{{crm_url}}" target="_blank">CRM &#8599;</a>
+  <form method="post" action="/run" style="display:inline"><button class="ghost">Re-run pipeline</button></form>
+ </div>
+ <form class="tools" method="get" action="/">
+  <input type="hidden" name="status" value="{{status}}"><input type="hidden" name="kind" value="{{kind}}">
+  <input type="search" name="q" value="{{q}}" placeholder="Search facility, city, account id, note, error...">
+ </form>
+</header>
+<div class="wrap">
+ {% if msg %}<div class="msg"><b>{{msg}}</b></div>{% endif %}
+ <div class="chips"><a href="/?status={{status}}&q={{q}}" class="{{'on' if not kind}}">All types</a>
+ {% for k in kinds %}<a href="/?status={{status}}&kind={{k}}&q={{q}}" class="{{'on' if k==kind}}">{{kind_labels.get(k,k)}} {{kind_counts[k]}}</a>{% endfor %}</div>
+ {% if not rows %}<p style="color:#888">Nothing matches.</p>{% endif %}
+
+ {% for r in rows %}{% set p = r.body %}{% set v = r.v %}
+ <details class="item {{p.kind}}">
+  <summary>
+   <span class="chip">{{v.label}}</span>
+   <span class="name">{{ p.location.name if p.location else p.account.name }}<small>{{v.where}}</small></span>
+   <span class="right">{% if status != 'pending' %}<b class="st-{{r.status}}">{{r.status}}</b> {{ (r.decided_at or '')[:16]|replace('T',' ') }}{% else %}{{v.money or ''}}{% endif %}</span>
+   <span class="short">{% if p.kind in ['CREATE','CHOW'] %}<span class="chip newacct">+ new</span> {% endif %}{% if p.priority=='low' %}<span class="chip low">low priority</span> {% endif %}{{v.short}}</span>
+  </summary>
+  <div class="body">
+   <div class="summary">{{r.summary}}</div>
+
+   {% if p.kind == 'DUPLICATE_GROUP' %}
+   <form method="post" action="/decide/{{r.key}}?status={{status}}&kind={{kind}}&q={{q}}">
+   <table><tr><th>Keep</th><th>CRM account</th><th>Parent</th><th>Street</th><th>Rev / AR</th><th>Contacts</th></tr>
+   {% for a in p.group %}<tr class="{{'pick' if a.account_id == p.changes.suggested_survivor}}">
+    <td><input type="radio" name="survivor" value="{{a.account_id}}" {{'checked' if a.account_id == p.changes.suggested_survivor}} {{'disabled' if r.status!='pending'}}></td>
+    <td><a href="{{crm_url}}/{{a.account_id}}" target="_blank">{{a.name}}</a>{% if a.account_id == p.changes.suggested_survivor %} <small>(suggested)</small>{% endif %}</td>
+    <td>{{a.parent_label}}</td><td>{{a.billing_street}}</td>
+    <td>${{'{:,}'.format(a.lifetime_revenue)}} / ${{'{:,}'.format(a.outstanding_ar)}}</td><td>{{a.contact_count}}</td></tr>{% endfor %}
+   </table>
+   {% else %}
+    {% if v.changes %}
+    <table><tr><th>{{ 'Existing account' if p.kind=='CHOW' else 'Field' }}</th><th>Now</th><th>After approval</th></tr>
+    {% for f,old,new,changed in v.changes %}{% if changed %}<tr class="chg"><td>{{f}}</td><td class="from">{{old}}</td><td class="to">{{new}}</td></tr>
+    {% else %}<tr class="same"><td>{{f}}</td><td>{{old}}</td><td>unchanged</td></tr>{% endif %}{% endfor %}</table>
+    {% endif %}
+    {% if v.new_fields %}<div class="newbox"><h4>+ NEW ACCOUNT CREATED ON APPROVE</h4>
+     <table>{% for f,val in v.new_fields %}<tr><td style="width:100px;color:#666">{{f}}</td><td>{{val}}</td></tr>{% endfor %}</table></div>{% endif %}
+   {% endif %}
+
+   <ul class="why">{% for e in v.key %}<li>{{e}}</li>{% endfor %}</ul>
+   {% if v.more %}<details class="more"><summary>More evidence ({{v.more|length}})</summary><ul>{% for e in v.more %}<li>{{e}}</li>{% endfor %}</ul></details>{% endif %}
+   <div class="links">{% if p.location %}<a href="{{p.location.url}}" target="_blank">Website &#8599;</a>{% endif %}
+    {% if p.account %}<a href="{{crm_url}}/{{p.account.account_id}}" target="_blank">CRM record &#8599;</a>{% endif %}</div>
+
+   {% if r.status=='pending' %}
+    {% if p.kind != 'DUPLICATE_GROUP' %}<form method="post" action="/decide/{{r.key}}?status={{status}}&kind={{kind}}&q={{q}}">{% endif %}
+    <div class="actions"><input type="text" name="note" placeholder="Reviewer note (optional)">
+     <button class="approve" name="action" value="approve">{{ 'Keep selected, retire others' if p.kind=='DUPLICATE_GROUP' else 'Approve & write' }}</button>
+     <button class="reject" name="action" value="reject">Reject</button></div>
+    </form>
+   {% else %}
+    {% if p.kind == 'DUPLICATE_GROUP' %}</form>{% endif %}
+    <div class="result"><b class="st-{{r.status}}">{{r.status|capitalize}}</b> {{r.decided_at}}{% if r.reviewer_note %} &middot; note: {{r.reviewer_note}}{% endif %}
+     {% if r.result %}<details class="more"><summary>{{ 'Error' if r.status=='failed' else 'CRM response' }}</summary><div>{{r.result}}</div></details>{% endif %}</div>
+    <form method="post" action="/undo/{{r.key}}?status={{status}}&q={{q}}" class="actions">
+     <button class="reject">&#8630; Undo {{ 'and revert CRM' if r.status=='approved' else '' }}</button>
+     {% if r.status=='approved' and p.kind in ['CREATE','CHOW'] %}<small style="color:#888">The created account is set Inactive (no delete in the API) and re-used if you approve again.</small>{% endif %}
+    </form>
+   {% endif %}
+  </div>
+ </details>{% endfor %}
+</div></body></html>
